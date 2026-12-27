@@ -132,7 +132,9 @@ pub fn spawn_daemon(output: Option<&std::path::Path>) -> Result<()> {
         .open(log_path())
         .context("failed to open daemon.log")?;
 
-    let stderr_file = log_file.try_clone().context("failed to clone log file handle")?;
+    let stderr_file = log_file
+        .try_clone()
+        .context("failed to clone log file handle")?;
 
     let mut args = vec!["run".to_string(), "--watch".to_string()];
     if let Some(out) = output {
@@ -158,10 +160,13 @@ pub fn spawn_daemon(output: Option<&std::path::Path>) -> Result<()> {
     let child = cmd.spawn().context("failed to spawn daemon process")?;
 
     let pid = child.id();
-    fs::write(pid_path(), pid.to_string())
-        .context("failed to write daemon PID file")?;
+    fs::write(pid_path(), pid.to_string()).context("failed to write daemon PID file")?;
 
-    println!("  {} Seedr Relay daemon started (PID: {})", "✔".green().bold(), pid);
+    println!(
+        "  {} Seedr Relay daemon started (PID: {})",
+        "✔".green().bold(),
+        pid
+    );
     println!("  • View live logs : {}", "seedr-relay attach".cyan());
     println!("  • Stop daemon    : {}", "seedr-relay stop".cyan());
     Ok(())
@@ -174,7 +179,10 @@ pub fn spawn_daemon(output: Option<&std::path::Path>) -> Result<()> {
 pub async fn attach_daemon() -> Result<()> {
     let path = log_path();
     if !path.exists() {
-        println!("  {}", "No daemon log found. Is the daemon running?".yellow());
+        println!(
+            "  {}",
+            "No daemon log found. Is the daemon running?".yellow()
+        );
         return Ok(());
     }
 
@@ -189,8 +197,8 @@ pub async fn attach_daemon() -> Result<()> {
         pid_info
     );
 
-    let mut file = File::open(&path)
-        .with_context(|| format!("failed to open {}", path.display()))?;
+    let mut file =
+        File::open(&path).with_context(|| format!("failed to open {}", path.display()))?;
 
     let meta = file.metadata()?;
     let start_pos = meta.len().saturating_sub(4096);
@@ -246,10 +254,18 @@ fn render_progress_bar(p: &ActiveProgress) {
     let dl_gb = p.downloaded_bytes as f64 / 1_073_741_824.0;
 
     let width = 24_usize;
-    #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )]
     let filled = ((p.percentage / 100.0) * width as f64).round() as usize;
     let filled = filled.min(width);
-    let bar = format!("{}{}", "━".repeat(filled).cyan(), "─".repeat(width - filled).dimmed());
+    let bar = format!(
+        "{}{}",
+        "━".repeat(filled).cyan(),
+        "─".repeat(width - filled).dimmed()
+    );
 
     let short_title = if p.name.len() > 28 {
         format!("{}...", &p.name[..25])
@@ -274,7 +290,8 @@ fn render_progress_bar(p: &ActiveProgress) {
     } else {
         print!(
             "\r\x1b[K  {} [{bar}] {:5.1}% ({dl_gb:.2}/{total_gb:.2} GiB)",
-            title_prefix.dimmed(), p.percentage
+            title_prefix.dimmed(),
+            p.percentage
         );
     }
     let _ = std::io::stdout().flush();
@@ -296,7 +313,9 @@ pub async fn stop_daemon() -> Result<()> {
     #[cfg(unix)]
     {
         let pid_i32 = i32::try_from(pid).unwrap_or(0);
-        let _ = Command::new("kill").args(["-TERM", &pid_i32.to_string()]).status();
+        let _ = Command::new("kill")
+            .args(["-TERM", &pid_i32.to_string()])
+            .status();
 
         for _ in 0..20 {
             sleep(Duration::from_millis(200)).await;
@@ -306,7 +325,9 @@ pub async fn stop_daemon() -> Result<()> {
         }
 
         if is_process_alive(pid) {
-            let _ = Command::new("kill").args(["-KILL", &pid_i32.to_string()]).status();
+            let _ = Command::new("kill")
+                .args(["-KILL", &pid_i32.to_string()])
+                .status();
         }
     }
 

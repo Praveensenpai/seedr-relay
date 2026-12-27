@@ -114,7 +114,11 @@ async fn main() -> Result<()> {
         Some(Commands::Add { magnets, output }) => {
             commands::handle_add(&magnets, output.as_deref())?;
         }
-        Some(Commands::Run { watch, daemon, output }) => {
+        Some(Commands::Run {
+            watch,
+            daemon,
+            output,
+        }) => {
             commands::handle_run(watch, daemon, output).await?;
         }
         Some(Commands::Attach) => {
@@ -138,7 +142,11 @@ async fn main() -> Result<()> {
         Some(Commands::Clean) => {
             commands::handle_clean()?;
         }
-        Some(Commands::Config { save_path, notify, show }) => {
+        Some(Commands::Config {
+            save_path,
+            notify,
+            show,
+        }) => {
             commands::handle_config(save_path, notify, show)?;
         }
         None => {

@@ -32,7 +32,9 @@ pub fn clean_title(raw: &str) -> String {
     }
 
     // Remove website domains like www.example.com, rarbg.to, yts.mx
-    if let Ok(domain_re) = Regex::new(r"(?i)\bwww\.[a-z0-9-]+\.[a-z]{2,}\b|\b[a-z0-9-]+\.(?:com|org|net|to|mx|me|io)\b") {
+    if let Ok(domain_re) = Regex::new(
+        r"(?i)\bwww\.[a-z0-9-]+\.[a-z]{2,}\b|\b[a-z0-9-]+\.(?:com|org|net|to|mx|me|io)\b",
+    ) {
         title = domain_re.replace_all(&title, " ").to_string();
     }
 
@@ -71,7 +73,10 @@ pub fn clean_title(raw: &str) -> String {
 #[must_use]
 pub fn clean_filename(filename: &str) -> String {
     let path = Path::new(filename);
-    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or(filename);
+    let stem = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or(filename);
     let ext = path.extension().and_then(|e| e.to_str());
 
     let cleaned_stem = clean_title(stem);
@@ -160,20 +165,40 @@ fn process_file_entry(dir: &Path, path: &Path, records: &mut Vec<RenameRecord>) 
 
 fn write_note(note_path: &Path, records: &[RenameRecord], magnet: &str) -> Result<()> {
     let mut content = String::new();
-    content.push_str("================================================================================\n");
-    content.push_str("                       SEEDR-RELAY INGESTION RECORD                             \n");
-    content.push_str("================================================================================\n\n");
-    let _ = writeln!(content, "Ingested At : {}", Local::now().format("%Y-%m-%d %H:%M:%S"));
+    content.push_str(
+        "================================================================================\n",
+    );
+    content.push_str(
+        "                       SEEDR-RELAY INGESTION RECORD                             \n",
+    );
+    content.push_str(
+        "================================================================================\n\n",
+    );
+    let _ = writeln!(
+        content,
+        "Ingested At : {}",
+        Local::now().format("%Y-%m-%d %H:%M:%S")
+    );
     let _ = writeln!(content, "Magnet Link : {magnet}\n");
-    content.push_str("--------------------------------------------------------------------------------\n");
+    content.push_str(
+        "--------------------------------------------------------------------------------\n",
+    );
     content.push_str("PREVIOUS NAME -> CURRENT NAME\n");
-    content.push_str("--------------------------------------------------------------------------------\n");
+    content.push_str(
+        "--------------------------------------------------------------------------------\n",
+    );
 
     for r in records {
-        let _ = writeln!(content, "  Prev: {}\n  Curr: {}\n", r.original_name, r.cleaned_name);
+        let _ = writeln!(
+            content,
+            "  Prev: {}\n  Curr: {}\n",
+            r.original_name, r.cleaned_name
+        );
     }
 
-    content.push_str("================================================================================\n");
+    content.push_str(
+        "================================================================================\n",
+    );
     fs::write(note_path, content)
         .with_context(|| format!("failed to write note at {}", note_path.display()))?;
     Ok(())

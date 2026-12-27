@@ -36,7 +36,12 @@ pub async fn process_queue(config: &Config, db: &QueueDb, watch: bool) -> Result
 }
 
 async fn handle_queue_item(config: &Config, db: &QueueDb, item: &QueueItem) -> Result<()> {
-    println!("{} [{}] {}", "-> Processing:".yellow().bold(), item.id, item.name);
+    println!(
+        "{} [{}] {}",
+        "-> Processing:".yellow().bold(),
+        item.id,
+        item.name
+    );
     let staging_dir = staging_dir_for(item.id);
     if let Err(err) = process_item(config, db, item, &staging_dir).await {
         eprintln!("{} Failed [{}]: {err:#}", "✖".red(), item.id);
@@ -55,6 +60,28 @@ async fn handle_queue_item(config: &Config, db: &QueueDb, item: &QueueItem) -> R
     Ok(())
 }
 
+async fn notify_item_completed(
+    config: &Config,
+    folder_name: &str,
+    sanitized: &cleaner::SanitizationResult,
+    final_dest: &Path,
+) {
+    if !config.notify {
+        return;
+    }
+    let cleaned = sanitized
+        .target_dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or(folder_name);
+    let note_summary = format!(
+        "Name: {folder_name}\nCleaned: {cleaned}\nSaved: {}\nRenamed {} items (note.txt generated)\nSeedr cloud space reclaimed.",
+        final_dest.display(),
+        sanitized.records.len()
+    );
+    notify::done("Downloaded to Local", &note_summary).await;
+}
+
 async fn process_item(
     config: &Config,
     db: &QueueDb,
@@ -63,55 +90,42 @@ async fn process_item(
 ) -> Result<()> {
     db.mark_started(item.id)?;
     db.update_status(item.id, QueueStatus::Caching, None)?;
-
     let client = get_seedr_client()?;
     purge_seedr_cloud(&client).await;
-
     let folder = wait_and_cache_magnet(&client, item.id, &item.magnet).await?;
     db.update_name(item.id, &folder.name)?;
-
     let sz_mb = folder.size.unwrap_or(0) / 1_048_576;
     println!("  {} Cached in Seedr cloud ({} MB)", "✔".green(), sz_mb);
-
     if config.notify {
         let msg = format!(
-            "Torrent: {}\nSize: {} MB\nCached in Seedr cloud. Starting local download...",
-            folder.name, sz_mb
+            "Torrent: {}\nSize: {sz_mb} MB\nCached in Seedr cloud. Starting local download...",
+            folder.name
         );
         notify::done("Seedr Cached Magnet", &msg).await;
     }
-
     db.update_status(item.id, QueueStatus::Downloading, None)?;
-    fs::create_dir_all(staging_dir)
-        .with_context(|| format!("failed to create staging directory {}", staging_dir.display()))?;
-
+    fs::create_dir_all(staging_dir).with_context(|| {
+        format!(
+            "failed to create staging directory {}",
+            staging_dir.display()
+        )
+    })?;
     let downloaded_files = download_from_cloud(&client, item.id, &folder, staging_dir).await?;
     let _ = client.delete_folder(folder.id).await;
-
-    let sanitized = post_process_downloads(staging_dir, &folder.name, &downloaded_files, &item.magnet)?;
-
-    let target_parent = item.output_dir.clone().unwrap_or_else(|| config.save_path.clone());
+    let sanitized =
+        post_process_downloads(staging_dir, &folder.name, &downloaded_files, &item.magnet)?;
+    let target_parent = item
+        .output_dir
+        .clone()
+        .unwrap_or_else(|| config.save_path.clone());
     let final_dest = promote_staging_to_target(staging_dir, &sanitized, &target_parent)?;
-
-    let final_note = final_dest.join("note.txt");
     println!(
         "  {} Saved & sanitized to: {} (note: {})",
         "✔".green(),
         final_dest.display(),
-        final_note.display()
+        final_dest.join("note.txt").display()
     );
-
-    if config.notify {
-        let note_summary = format!(
-            "Name: {}\nCleaned: {}\nSaved: {}\nRenamed {} items (note.txt generated)\nSeedr cloud space reclaimed.",
-            folder.name,
-            sanitized.target_dir.file_name().and_then(|n| n.to_str()).unwrap_or(&folder.name),
-            final_dest.display(),
-            sanitized.records.len()
-        );
-        notify::done("Downloaded to Local", &note_summary).await;
-    }
-
+    notify_item_completed(config, &folder.name, &sanitized, &final_dest).await;
     db.update_status(item.id, QueueStatus::Completed, None)?;
     Ok(())
 }
@@ -122,7 +136,10 @@ fn promote_staging_to_target(
     target_parent: &Path,
 ) -> Result<PathBuf> {
     fs::create_dir_all(target_parent)?;
-    let folder_name = sanitized.target_dir.file_name().context("invalid folder name")?;
+    let folder_name = sanitized
+        .target_dir
+        .file_name()
+        .context("invalid folder name")?;
     let final_dest = target_parent.join(folder_name);
 
     move_dir_atomic(&sanitized.target_dir, &final_dest)?;
@@ -131,7 +148,9 @@ fn promote_staging_to_target(
 }
 
 fn staging_dir_for(item_id: i64) -> PathBuf {
-    crate::db::data_dir().join("staging").join(format!("item_{item_id}"))
+    crate::db::data_dir()
+        .join("staging")
+        .join(format!("item_{item_id}"))
 }
 
 fn move_dir_atomic(src: &Path, dst: &Path) -> Result<()> {
@@ -205,7 +224,11 @@ async fn wait_and_cache_magnet(
         let pct = torrent.progress.unwrap_or(0.0);
         let speed = torrent.download_rate.unwrap_or(0);
         let total = torrent.size.unwrap_or(0);
-        #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        #[allow(
+            clippy::cast_precision_loss,
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss
+        )]
         let downloaded = ((pct / 100.0) * total as f64) as u64;
         let rem = total.saturating_sub(downloaded);
         let eta = rem.checked_div(speed).unwrap_or(0);
@@ -308,4 +331,3 @@ fn post_process_downloads(
 
     cleaner::sanitize_folder(&target_dir, original_name, magnet)
 }
-

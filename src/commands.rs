@@ -96,12 +96,18 @@ pub fn handle_retry(id: Option<i64>) -> Result<()> {
     let count = db.retry(id)?;
     if let Some(target_id) = id {
         if count > 0 {
-            println!("  {} Reset item [{target_id}] back to pending.", "✔".green());
+            println!(
+                "  {} Reset item [{target_id}] back to pending.",
+                "✔".green()
+            );
         } else {
             println!("  {} No item found with ID [{target_id}].", "✖".red());
         }
     } else {
-        println!("  {} Reset {count} failed item(s) back to pending.", "✔".green());
+        println!(
+            "  {} Reset {count} failed item(s) back to pending.",
+            "✔".green()
+        );
     }
     Ok(())
 }
@@ -113,9 +119,15 @@ pub fn handle_retry(id: Option<i64>) -> Result<()> {
 pub fn handle_next(id: i64) -> Result<()> {
     let db = QueueDb::open()?;
     if db.promote_next(id)? {
-        println!("  {} Promoted item [{id}] to download next.", "✔".green().bold());
+        println!(
+            "  {} Promoted item [{id}] to download next.",
+            "✔".green().bold()
+        );
     } else {
-        println!("  {} Item [{id}] is not pending or does not exist.", "✖".red());
+        println!(
+            "  {} Item [{id}] is not pending or does not exist.",
+            "✖".red()
+        );
     }
     Ok(())
 }
@@ -232,7 +244,9 @@ fn format_completed_col(item: &QueueItem) -> String {
             let finished_time = format_human_time(&item.updated_at);
             let start_ref = item.started_at.as_deref().unwrap_or(&item.created_at);
             let duration = format_duration_between(start_ref, &item.updated_at);
-            format!("{finished_time} (in {duration})").green().to_string()
+            format!("{finished_time} (in {duration})")
+                .green()
+                .to_string()
         }
         QueueStatus::Downloading | QueueStatus::Caching => {
             let start_ref = item.started_at.as_deref().unwrap_or(&item.updated_at);
@@ -297,7 +311,10 @@ pub fn handle_clean() -> Result<()> {
     if staging_base.exists() {
         let _ = std::fs::remove_dir_all(staging_base);
     }
-    println!("  {} Cleared {removed} completed items from queue.", "✔".green());
+    println!(
+        "  {} Cleared {removed} completed items from queue.",
+        "✔".green()
+    );
     Ok(())
 }
 
@@ -305,11 +322,7 @@ pub fn handle_clean() -> Result<()> {
 ///
 /// # Errors
 /// Returns an error if reading or saving config fails.
-pub fn handle_config(
-    save_path: Option<PathBuf>,
-    notify: Option<bool>,
-    show: bool,
-) -> Result<()> {
+pub fn handle_config(save_path: Option<PathBuf>, notify: Option<bool>, show: bool) -> Result<()> {
     let mut cfg = load_config()?;
 
     let updated = save_path.is_some() || notify.is_some();

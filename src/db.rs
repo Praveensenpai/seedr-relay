@@ -88,8 +88,9 @@ impl QueueDb {
 
     /// Initializes tables and indexes.
     fn init(&self) -> Result<()> {
-        self.conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS queue (
+        self.conn
+            .execute_batch(
+                "CREATE TABLE IF NOT EXISTS queue (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 magnet TEXT NOT NULL,
                 name TEXT NOT NULL,
@@ -102,10 +103,16 @@ impl QueueDb {
                 error_msg TEXT
             );
             CREATE INDEX IF NOT EXISTS idx_queue_status ON queue(status);",
-        ).context("failed to execute queue database initialization")?;
+            )
+            .context("failed to execute queue database initialization")?;
 
-        let _ = self.conn.execute("ALTER TABLE queue ADD COLUMN started_at TEXT", []);
-        let _ = self.conn.execute("ALTER TABLE queue ADD COLUMN priority INTEGER NOT NULL DEFAULT 0", []);
+        let _ = self
+            .conn
+            .execute("ALTER TABLE queue ADD COLUMN started_at TEXT", []);
+        let _ = self.conn.execute(
+            "ALTER TABLE queue ADD COLUMN priority INTEGER NOT NULL DEFAULT 0",
+            [],
+        );
         Ok(())
     }
 
@@ -115,8 +122,8 @@ impl QueueDb {
     /// Returns an error if insertion fails.
     pub fn enqueue(&self, magnet: &str, output_dir: Option<&Path>) -> Result<QueueItem> {
         let now = Utc::now().to_rfc3339();
-        let name_hint = seedr_dl::extract_magnet_name(magnet)
-            .unwrap_or_else(|| "unnamed-torrent".to_string());
+        let name_hint =
+            seedr_dl::extract_magnet_name(magnet).unwrap_or_else(|| "unnamed-torrent".to_string());
         let out_str = output_dir.map(|p| p.to_string_lossy().to_string());
 
         self.conn.execute(
@@ -177,10 +184,12 @@ impl QueueDb {
     /// Returns an error if the update query fails.
     pub fn update_status(&self, id: i64, status: QueueStatus, error: Option<&str>) -> Result<()> {
         let now = Utc::now().to_rfc3339();
-        self.conn.execute(
-            "UPDATE queue SET status = ?1, error_msg = ?2, updated_at = ?3 WHERE id = ?4",
-            params![status.as_str(), error, now, id],
-        ).context("failed to update queue item status")?;
+        self.conn
+            .execute(
+                "UPDATE queue SET status = ?1, error_msg = ?2, updated_at = ?3 WHERE id = ?4",
+                params![status.as_str(), error, now, id],
+            )
+            .context("failed to update queue item status")?;
         Ok(())
     }
 
@@ -190,10 +199,12 @@ impl QueueDb {
     /// Returns an error if the update query fails.
     pub fn update_name(&self, id: i64, name: &str) -> Result<()> {
         let now = Utc::now().to_rfc3339();
-        self.conn.execute(
-            "UPDATE queue SET name = ?1, updated_at = ?2 WHERE id = ?3",
-            params![name, now, id],
-        ).context("failed to update item name")?;
+        self.conn
+            .execute(
+                "UPDATE queue SET name = ?1, updated_at = ?2 WHERE id = ?3",
+                params![name, now, id],
+            )
+            .context("failed to update item name")?;
         Ok(())
     }
 
@@ -300,7 +311,9 @@ impl QueueDb {
     /// # Errors
     /// Returns an error if deletion fails.
     pub fn remove_item(&self, id: i64) -> Result<bool> {
-        let affected = self.conn.execute("DELETE FROM queue WHERE id = ?1", params![id])?;
+        let affected = self
+            .conn
+            .execute("DELETE FROM queue WHERE id = ?1", params![id])?;
         Ok(affected > 0)
     }
 
@@ -309,7 +322,9 @@ impl QueueDb {
     /// # Errors
     /// Returns an error if deletion fails.
     pub fn clean_completed(&self) -> Result<usize> {
-        let count = self.conn.execute("DELETE FROM queue WHERE status = 'completed'", [])?;
+        let count = self
+            .conn
+            .execute("DELETE FROM queue WHERE status = 'completed'", [])?;
         Ok(count)
     }
 }

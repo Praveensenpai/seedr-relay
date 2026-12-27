@@ -15,7 +15,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
 
 ## 3. Module & Interface Skeleton
 
-### `src/cleaner.rs` (Role: general, Lines: 200)
+### `src/cleaner.rs` (Role: general, Lines: 225)
 - **Responsibility**: Core general logic in src/cleaner.rs
 - **Imports**: use anyhow :: { Context , Result } , use chrono :: Local , use regex :: Regex , use std :: fmt :: Write as _ , use std :: fs , use std :: path :: { Path , PathBuf } 
 - **Types & Enums**:
@@ -30,7 +30,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn sanitize_folder (folder_path : & Path , original_folder_name : & str , magnet : & str ,) -> Result < SanitizationResult >
   ```
 
-### `src/commands.rs` (Role: general, Lines: 355)
+### `src/commands.rs` (Role: general, Lines: 368)
 - **Responsibility**: Core general logic in src/commands.rs
 - **Imports**: use crate :: config :: { load_config , save_config } , use crate :: daemon , use crate :: db :: { QueueDb , QueueItem , QueueStatus } , use crate :: fmt :: { format_duration_between , format_duration_to_now , format_human_time , visible_len } , use crate :: worker , use anyhow :: { Context , Result } , use colored :: Colorize , use std :: path :: { Path , PathBuf } 
 - **Public Functions & Signatures**:
@@ -45,7 +45,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn handle_list (limit : usize) -> Result < () >
   fn handle_remove (id : i64) -> Result < () >
   fn handle_clean () -> Result < () >
-  fn handle_config (save_path : Option < PathBuf > , notify : Option < bool > , show : bool ,) -> Result < () >
+  fn handle_config (save_path : Option < PathBuf > , notify : Option < bool > , show : bool) -> Result < () >
   ```
 
 ### `src/config.rs` (Role: general, Lines: 101)
@@ -64,7 +64,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn save_config (config : & Config) -> Result < () >
   ```
 
-### `src/daemon.rs` (Role: general, Lines: 353)
+### `src/daemon.rs` (Role: general, Lines: 374)
 - **Responsibility**: Core general logic in src/daemon.rs
 - **Imports**: use crate :: db :: data_dir , use anyhow :: { Context , Result } , use colored :: Colorize , use serde :: { Deserialize , Serialize } , use std :: fs :: { self , File , OpenOptions } , use std :: io :: { BufRead , BufReader , Seek , SeekFrom , Write } , use std :: path :: PathBuf , use std :: process :: { Command , Stdio } , use std :: time :: Duration , use tokio :: time :: sleep 
 - **Types & Enums**:
@@ -84,7 +84,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn stop_daemon () -> Result < () >
   ```
 
-### `src/db.rs` (Role: general, Lines: 355)
+### `src/db.rs` (Role: general, Lines: 370)
 - **Responsibility**: Core general logic in src/db.rs
 - **Imports**: use anyhow :: { Context , Result } , use chrono :: Utc , use rusqlite :: { params , Connection } , use std :: fmt , use std :: fs , use std :: path :: { Path , PathBuf } 
 - **Types & Enums**:
@@ -123,7 +123,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn visible_len (s : & str) -> usize
   ```
 
-### `src/main.rs` (Role: general, Lines: 154)
+### `src/main.rs` (Role: general, Lines: 162)
 - **Responsibility**: Core general logic in src/main.rs
 - **Imports**: use anyhow :: Result , use clap :: { Parser , Subcommand } , use std :: path :: PathBuf 
 
@@ -136,7 +136,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn alert (title : & str , body : & str)
   ```
 
-### `src/worker.rs` (Role: general, Lines: 311)
+### `src/worker.rs` (Role: general, Lines: 333)
 - **Responsibility**: Core general logic in src/worker.rs
 - **Imports**: use crate :: cleaner , use crate :: config :: Config , use crate :: db :: { QueueDb , QueueItem , QueueStatus } , use crate :: notify , use anyhow :: { Context , Result } , use colored :: Colorize , use seedr_dl :: seedr :: { CachingQuery , SeedrClient , SeedrFolder } , use std :: fs , use std :: path :: { Path , PathBuf } , use std :: time :: Duration , use tokio :: time :: sleep 
 - **Public Functions & Signatures**:
@@ -150,9 +150,10 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
 3. **Persistence / I/O**: Domain logic calls infra for disk/terminal I/O.
 4. **Exit**: Graceful termination with standard exit codes.
 
-## 5. Verification Commands
+## 5. Build, Test & Lint Gates (Not Runtime Verification)
 ```bash
 cargo build --release --target x86_64-unknown-linux-gnu
 cargo test --all-targets
 cargo clippy --all-targets -- -D warnings && cargo fmt --check
+# Gates only; verify changed behavior by running the app/binary/UI.
 ```

@@ -7,6 +7,7 @@ mod daemon;
 mod db;
 mod fmt;
 mod notify;
+mod self_update;
 mod worker;
 
 use anyhow::Result;
@@ -104,12 +105,28 @@ enum Commands {
         #[arg(long = "show")]
         show: bool,
     },
+
+    /// Check GitHub Releases and update seedr-relay to the latest version
+    Update {
+        /// Skip confirmation prompt and install immediately
+        #[arg(short = 'y', long)]
+        yes: bool,
+    },
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
     let cli = Cli::parse();
+    if let Some(Commands::Update { yes }) = cli.command {
+        return self_update::run_update_cli(yes).map_err(|e| anyhow::anyhow!("{e}"));
+    }
+    let update_rx = self_update::spawn_background_check();
+    let result = dispatch(cli).await;
+    self_update::report_if_ready(update_rx);
+    result
+}
 
+async fn dispatch(cli: Cli) -> Result<()> {
     match cli.command {
         Some(Commands::Add { magnets, output }) => {
             commands::handle_add(&magnets, output.as_deref())?;
@@ -149,6 +166,7 @@ async fn main() -> Result<()> {
         }) => {
             commands::handle_config(save_path, notify, show)?;
         }
+        Some(Commands::Update { .. }) => {}
         None => {
             if let Some(magnet) = cli.magnet {
                 commands::validate_magnet(&magnet)?;

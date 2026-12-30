@@ -1,134 +1,70 @@
 <div align="center">
 
 # seedr-relay
-### 連係 — Sequential Cloud Ingestion, Local Downloader & Title Sanitizer
 
-[![Rust](https://img.shields.io/badge/Rust-2021_Edition-orange.svg?style=flat-square&logo=rust)](https://www.rust-lang.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
-[![Engine: seedr-dl](https://img.shields.io/badge/Engine-seedr--dl-green.svg?style=flat-square)](https://github.com/Praveensenpai/seedr-dl)
-[![Notify: Tayori](https://img.shields.io/badge/Notifications-Tayori-purple.svg?style=flat-square)](https://github.com/Praveensenpai/tayori)
+**Queue magnet links one by one: caches in Seedr, downloads locally, frees cloud space, and cleans up filenames.**
 
-<p align="center">
-  <b>A resilient queue daemon and automated media sanitizer built on top of <code>seedr-dl</code>.</b><br>
-  Dynamically add magnet links into a FIFO queue. Automatically stages each torrent to Seedr.cc, notifies your phone, downloads to local storage, purges cloud quota, sanitizes messy filenames, and generates an audit <code>note.txt</code>.
-</p>
+[![Download Latest](https://img.shields.io/badge/Download-Latest_Release-89b4fa?style=for-the-badge&logo=github&logoColor=1e1e2e)](https://github.com/Praveensenpai/seedr-relay/releases/latest)
+[![Quick Start](https://img.shields.io/badge/Quick_Start-Install-a6e3a1?style=for-the-badge&logo=linux&logoColor=1e1e2e)](#quick-start)
+[![Usage](https://img.shields.io/badge/Usage-Commands-cba6f7?style=for-the-badge&logo=gnubash&logoColor=1e1e2e)](#usage)
+[![Report Issue](https://img.shields.io/badge/Support-Issues-f38ba8?style=for-the-badge&logo=github&logoColor=1e1e2e)](https://github.com/Praveensenpai/seedr-relay/issues)
+
+![Release](https://img.shields.io/github/v/release/Praveensenpai/seedr-relay?style=flat-square&color=cba6f7)
+![Platform](https://img.shields.io/badge/Platform-Linux-FCC624?style=flat-square&logo=linux&logoColor=black)
+![License](https://img.shields.io/badge/License-MIT-89b4fa?style=flat-square)
 
 </div>
 
 ---
 
-## Architecture & Lifecycle
+## <img src="https://api.iconify.design/lucide/sparkles.svg?color=%23cba6f7" width="18" height="18" align="absmiddle" /> Features
 
+| | Feature | What it does |
+| :---: | :--- | :--- |
+| <img src="https://api.iconify.design/lucide/list-ordered.svg?color=%2389b4fa" width="16" height="16" /> | **Persistent Queue** | Add magnets anytime from another terminal while downloads run. |
+| <img src="https://api.iconify.design/lucide/send.svg?color=%23cba6f7" width="16" height="16" /> | **Phone Alerts** | Pings Telegram via `tayori` when caching and downloading finish. |
+| <img src="https://api.iconify.design/lucide/hard-drive.svg?color=%23a6e3a1" width="16" height="16" /> | **Auto Space Freeing** | Clears finished items from Seedr right after downloading locally. |
+| <img src="https://api.iconify.design/lucide/sparkles.svg?color=%23f9e2af" width="16" height="16" /> | **Clean Filenames** | Strips noisy tags like `1080p`, codecs, and release groups, saving a `note.txt` log. |
+
+---
+
+## <img src="https://api.iconify.design/lucide/download.svg?color=%2389b4fa" width="18" height="18" align="absmiddle" /> Quick Start
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Praveensenpai/seedr-relay/main/install.sh | bash
 ```
-[seedr-relay add <magnet>] ──> SQLite Queue (~/.local/share/seedr-relay/queue.db)
-                                     │
-                 ┌───────────────────┴───────────────────┐
-                 ▼                                       │
-        1. Fetch Next Magnet                             │
-                 │                                       │
-                 ▼                                       │
-        2. Push to Seedr & Wait for Cache                │
-                 │                                       │
-                 ▼                                       │
-        3. 🔔 Notify (Tayori): "Seedr Cached"            │ (Add magnets anytime
-                 │                                       │  in another terminal)
-                 ▼                                       │
-        4. Download to Local Destination                 │
-                 │                                       │
-                 ▼                                       │
-        5. 🔔 Notify (Tayori): "Downloaded to Local"     │
-                 │                                       │
-                 ▼                                       │
-        6. Delete Item from Seedr Cloud (Free Quota)     │
-                 │                                       │
-                 ▼                                       │
-        7. Sanitize Filenames & Generate `note.txt`      │
-                 │                                       │
-                 ▼                                       │
-        8. Mark Done in Queue ──> Loop to Step 1 ────────┘
+
+Update anytime:
+
+```bash
+seedr-relay update
+```
+
+<details>
+<summary>Build from source</summary>
+
+```bash
+git clone https://github.com/Praveensenpai/seedr-relay.git
+cd seedr-relay && cargo build --release
+install -Dm 755 target/release/seedr-relay ~/.local/bin/seedr-relay
+```
+
+</details>
+
+---
+
+## <img src="https://api.iconify.design/lucide/terminal.svg?color=%23a6e3a1" width="18" height="18" align="absmiddle" /> Usage
+
+```bash
+seedr-relay config --save-path ~/Downloads  # Set default download folder
+seedr-relay add "magnet:?xt=urn:btih:..."   # Queue a magnet link
+seedr-relay list                            # Check queued items
+seedr-relay run --watch                     # Process continuously
+seedr-relay clean                           # Remove finished queue entries
 ```
 
 ---
 
-## Features
+## License
 
-- **Dynamic FIFO Queue**: Add magnets anytime while the downloader is running.
-- **Two-Stage Mobile Notifications**: Real-time Telegram alerts via `tayori` when caching in Seedr finishes and when local download finishes.
-- **Quota Self-Healing**: Deletes completed folders from Seedr immediately after local download to free space for the next torrent in queue.
-- **Automated Title Sanitization**: Strips messy resolution flags (`1080p`, `4k`), release groups (`[YTS.MX]`, `[SubsPlease]`), codecs (`x264`, `hevc`), and tracker tags.
-- **Audit `note.txt`**: Records previous original filename and cleaned filename mapping inside every downloaded folder.
-- **Customizable Save Path**: Configure default save path globally or override per command.
-
----
-
-## Quick Start & Usage
-
-### 1. View / Configure Save Path
-```bash
-# View current configuration
-seedr-relay config --show
-
-# Change local download directory
-seedr-relay config --save-path /home/paisen/Downloads/Torrents
-```
-
-### 2. Add Magnet Links to Queue
-```bash
-# Add a single magnet link
-seedr-relay add "magnet:?xt=urn:btih:..."
-
-# Or add directly without subcommand
-seedr-relay "magnet:?xt=urn:btih:..."
-
-# Add with a custom one-off output directory
-seedr-relay add "magnet:?xt=urn:btih:..." -o /mnt/storage/movies
-```
-
-### 3. Check Queue Status
-```bash
-seedr-relay list
-```
-
-### 4. Run the Sequential Worker
-```bash
-# Process all currently pending items and exit when queue is empty
-seedr-relay run
-
-# Or run in continuous watch mode (stays alive waiting for new magnets)
-seedr-relay run --watch
-```
-
-### 5. Queue Management
-```bash
-# Remove an item by ID
-seedr-relay remove 3
-
-# Clear all completed items from queue history
-seedr-relay clean
-```
-
----
-
-## Example `note.txt` Output
-
-Inside each downloaded and cleaned folder, `seedr-relay` writes `note.txt`:
-
-```text
-================================================================================
-                       SEEDR-RELAY INGESTION RECORD                             
-================================================================================
-
-Ingested At : 2026-11-06 15:45:00
-Magnet Link : magnet:?xt=urn:btih:...
-
---------------------------------------------------------------------------------
-PREVIOUS NAME -> CURRENT NAME
---------------------------------------------------------------------------------
-  Prev: [DIR] Movie.Name.2024.1080p.WEBRip.x264-[YTS.MX]
-  Curr: [DIR] Movie Name 2024
-
-  Prev: Movie.Name.2024.1080p.WEBRip.x264-[YTS.MX].mp4
-  Curr: Movie Name 2024.mp4
-
-================================================================================
-```
+MIT License · [Praveensenpai](https://github.com/Praveensenpai)

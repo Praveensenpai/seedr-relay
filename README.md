@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚡ seedr-relay
+# seedr-relay
 ### 連係 — Sequential Cloud Ingestion, Local Downloader & Title Sanitizer
 
 [![Rust](https://img.shields.io/badge/Rust-2021_Edition-orange.svg?style=flat-square&logo=rust)](https://www.rust-lang.org/)
@@ -17,7 +17,7 @@
 
 ---
 
-## 🌊 Architecture & Lifecycle
+## Architecture & Lifecycle
 
 ```
 [seedr-relay add <magnet>] ──> SQLite Queue (~/.local/share/seedr-relay/queue.db)
@@ -50,7 +50,7 @@
 
 ---
 
-## ✨ Features
+## Features
 
 - **Dynamic FIFO Queue**: Add magnets anytime while the downloader is running.
 - **Two-Stage Mobile Notifications**: Real-time Telegram alerts via `tayori` when caching in Seedr finishes and when local download finishes.
@@ -61,7 +61,7 @@
 
 ---
 
-## 🚀 Quick Start & Usage
+## Quick Start & Usage
 
 ### 1. View / Configure Save Path
 ```bash
@@ -109,7 +109,7 @@ seedr-relay clean
 
 ---
 
-## 📝 Example `note.txt` Output
+## Example `note.txt` Output
 
 Inside each downloaded and cleaned folder, `seedr-relay` writes `note.txt`:
 

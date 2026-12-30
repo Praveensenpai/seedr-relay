@@ -74,9 +74,8 @@ fn load_fallback_progress_from_cache() -> Option<ActiveProgress> {
             let content = fs::read_to_string(&path).ok()?;
             let state: CacheState = serde_json::from_str(&content).ok()?;
             let downloaded_bytes: u64 = state.chunks.iter().map(|c| c.downloaded).sum();
-            #[allow(clippy::cast_precision_loss)]
             let percentage = if state.total_size > 0 {
-                (downloaded_bytes as f64 / state.total_size as f64) * 100.0
+                (u64_to_f64(downloaded_bytes) / u64_to_f64(state.total_size)) * 100.0
             } else {
                 0.0
             };
@@ -247,20 +246,29 @@ fn handle_line(line: &str, last_progress_drawn: &mut bool) {
     let _ = std::io::stdout().flush();
 }
 
+pub(crate) fn u64_to_f64(value: u64) -> f64 {
+    const TWO_POW_32: f64 = 4_294_967_296.0;
+    let hi = u32::try_from(value >> 32).unwrap_or(u32::MAX);
+    let lo = u32::try_from(value & 0xFFFF_FFFF).unwrap_or(0);
+    f64::from(hi) * TWO_POW_32 + f64::from(lo)
+}
+
+pub(crate) fn scale_bytes_by_percent(total: u64, pct: f64) -> u64 {
+    let clamped = pct.clamp(0.0, 100.0);
+    let mut milli_str = format!("{clamped:.3}");
+    milli_str.retain(|c| c.is_ascii_digit());
+    let permille_100 = u128::from(milli_str.parse::<u64>().unwrap_or(0));
+    let scaled = (u128::from(total) * permille_100) / 100_000;
+    u64::try_from(scaled).unwrap_or(total)
+}
+
 fn render_progress_bar(p: &ActiveProgress) {
-    #[allow(clippy::cast_precision_loss)]
-    let total_gb = p.total_bytes as f64 / 1_073_741_824.0;
-    #[allow(clippy::cast_precision_loss)]
-    let dl_gb = p.downloaded_bytes as f64 / 1_073_741_824.0;
+    let total_gb = u64_to_f64(p.total_bytes) / 1_073_741_824.0;
+    let dl_gb = u64_to_f64(p.downloaded_bytes) / 1_073_741_824.0;
 
     let width = 24_usize;
-    #[allow(
-        clippy::cast_precision_loss,
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss
-    )]
-    let filled = ((p.percentage / 100.0) * width as f64).round() as usize;
-    let filled = filled.min(width);
+    let filled_u64 = scale_bytes_by_percent(u64::try_from(width).unwrap_or(24), p.percentage);
+    let filled = usize::try_from(filled_u64).unwrap_or(0).min(width);
     let bar = format!(
         "{}{}",
         "━".repeat(filled).cyan(),
@@ -279,8 +287,7 @@ fn render_progress_bar(p: &ActiveProgress) {
     };
 
     if p.speed_bps > 0 {
-        #[allow(clippy::cast_precision_loss)]
-        let speed_mb = p.speed_bps as f64 / 1_048_576.0;
+        let speed_mb = u64_to_f64(p.speed_bps) / 1_048_576.0;
         let eta_m = p.eta_seconds / 60;
         let eta_s = p.eta_seconds % 60;
         print!(

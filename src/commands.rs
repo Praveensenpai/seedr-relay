@@ -217,8 +217,7 @@ fn format_caching_progress(active: Option<&daemon::ActiveProgress>, item_id: i64
     };
 
     if a.percentage > 0.0 {
-        #[allow(clippy::cast_precision_loss)]
-        let mb_s = a.speed_bps as f64 / 1_048_576.0;
+        let mb_s = crate::daemon::u64_to_f64(a.speed_bps) / 1_048_576.0;
         if a.speed_bps > 0 {
             let eta_m = a.eta_seconds / 60;
             let eta_s = a.eta_seconds % 60;
@@ -263,14 +262,11 @@ fn format_downloading_progress(active: Option<&daemon::ActiveProgress>, item_id:
         return "downloading...".cyan().to_string();
     };
 
-    #[allow(clippy::cast_precision_loss)]
-    let total_gb = a.total_bytes as f64 / 1_073_741_824.0;
-    #[allow(clippy::cast_precision_loss)]
-    let dl_gb = a.downloaded_bytes as f64 / 1_073_741_824.0;
+    let total_gb = crate::daemon::u64_to_f64(a.total_bytes) / 1_073_741_824.0;
+    let dl_gb = crate::daemon::u64_to_f64(a.downloaded_bytes) / 1_073_741_824.0;
 
     if a.speed_bps > 0 {
-        #[allow(clippy::cast_precision_loss)]
-        let mb_s = a.speed_bps as f64 / 1_048_576.0;
+        let mb_s = crate::daemon::u64_to_f64(a.speed_bps) / 1_048_576.0;
         let eta_m = a.eta_seconds / 60;
         let eta_s = a.eta_seconds % 60;
         format!(

@@ -224,12 +224,7 @@ async fn wait_and_cache_magnet(
         let pct = torrent.progress.unwrap_or(0.0);
         let speed = torrent.download_rate.unwrap_or(0);
         let total = torrent.size.unwrap_or(0);
-        #[allow(
-            clippy::cast_precision_loss,
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss
-        )]
-        let downloaded = ((pct / 100.0) * total as f64) as u64;
+        let downloaded = crate::daemon::scale_bytes_by_percent(total, pct);
         let rem = total.saturating_sub(downloaded);
         let eta = rem.checked_div(speed).unwrap_or(0);
 

@@ -7,7 +7,15 @@ mod daemon;
 mod db;
 mod fmt;
 mod notify;
-mod self_update;
+const UPDATE: koushin::UpdateConfig = koushin::UpdateConfig::new(
+    "Praveensenpai/seedr-relay",
+    "seedr-relay",
+    env!("CARGO_PKG_VERSION"),
+    "SEEDR_RELAY_NO_UPDATE_CHECK",
+)
+.with_preferred_asset(koushin::PreferredAsset::linux_x86_64(
+    "seedr-relay-x86_64-unknown-linux-gnu.tar.gz",
+));
 mod worker;
 
 use anyhow::Result;
@@ -118,11 +126,11 @@ enum Commands {
 async fn main() -> Result<()> {
     let cli = Cli::parse();
     if let Some(Commands::Update { yes }) = cli.command {
-        return self_update::run_update_cli(yes).map_err(|e| anyhow::anyhow!("{e}"));
+        return koushin::run_update_cli(&UPDATE, yes).map_err(|e| anyhow::anyhow!("{e}"));
     }
-    let update_rx = self_update::spawn_background_check();
+    let update_rx = koushin::spawn_background_check(&UPDATE);
     let result = dispatch(cli).await;
-    self_update::report_if_ready(update_rx);
+    koushin::report_if_ready(&UPDATE, update_rx);
     result
 }
 

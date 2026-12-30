@@ -1,12 +1,13 @@
 [package]
 name = "seedr-relay"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 authors = ["Praveensenpai <pvnt20@gmail.com>"]
 description = "Sequential queue manager and file sanitizer using seedr-dl"
 license = "MIT"
 
 [dependencies]
+koushin = { git = "https://github.com/Praveensenpai/koushin.git", tag = "v0.1.0" }
 anyhow = "1.0"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 clap = { version = "4.5", features = ["derive"] }
